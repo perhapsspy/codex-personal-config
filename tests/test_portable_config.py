@@ -12,8 +12,8 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 CODEX_ROOT = REPO_ROOT / "codex"
 AGENT_ROOT = CODEX_ROOT / "agents"
 AGENT_CONTRACTS = {
-    "advisor": ("gpt-6.2-astra", "xhigh"),
-    "explorer": ("gpt-6-luna", "max"),
+    "advisor": ("gpt-6.3-astra", "high"),
+    "explorer": ("gpt-6.3-astra", "medium"),
     "worker": ("gpt-6.3-astra", "medium"),
 }
 REQUIRED_STRING_FIELDS = (
