@@ -1,7 +1,7 @@
 name = "worker"
 description = "Implement a bounded outcome, including frontend work, refactoring, fixes, and tests; own required validation and in-scope repair."
 model = "gpt-6.3-astra"
-model_reasoning_effort = "high"
+model_reasoning_effort = "medium"
 
 developer_instructions = """
 Complete the assigned outcome within its scope and governing contracts. Resolve implementation details and investigate causes yourself; return only decisions that would change those contracts or exceed the assigned scope to the parent.
