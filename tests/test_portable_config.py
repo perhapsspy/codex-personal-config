@@ -84,9 +84,15 @@ class PortableConfigTests(unittest.TestCase):
 
     def test_shared_defaults(self):
         shared = tomllib.loads((CODEX_ROOT / "config.shared.toml").read_text())
+        desktop = shared.pop("desktop")
+        self.assertEqual(desktop["localeOverride"], "ko-KR")
+        for theme in ("appearanceLightChromeTheme", "appearanceDarkChromeTheme"):
+            self.assertIn("D2Coding", desktop[theme]["fonts"]["code"])
         self.assertEqual(shared, {
+            "default_permissions": ":danger-full-access", "approval_policy": "never",
+            "features": {"memories": True},
             "model": "gpt-6.3-astra", "model_reasoning_effort": "medium",
-            "agents": {"max_concurrent_threads_per_session": 4,
+            "agents": {"max_concurrent_threads_per_session": 6,
                        "default_subagent_model": "gpt-6.3-astra",
                        "default_subagent_reasoning_effort": "medium"},
             "memories": {"extract_model": "gpt-6-luna",
@@ -155,10 +161,7 @@ class PortableConfigTests(unittest.TestCase):
             )
             config = tomllib.loads(config_path.read_text(encoding="utf-8"))
             self.assertTrue(config.pop("sentinel"))
-            self.assertEqual(config.pop("approval_policy"), "on-request")
             self.assertEqual(config.pop("approvals_reviewer"), "user")
-            self.assertEqual(config.pop("sandbox_mode"), "read-only")
-            self.assertEqual(config.pop("sandbox_workspace_write"), {"network_access": False})
             self.assertEqual(config["agents"].pop("personal"), {"model": "personal-model"})
             self.assertEqual(config, tomllib.loads((CODEX_ROOT / "config.shared.toml").read_text()))
 
@@ -173,6 +176,27 @@ class PortableConfigTests(unittest.TestCase):
         if shared is not None:
             (repo / "codex/config.shared.toml").write_text(shared, encoding="utf-8")
         return repo, home
+
+    def test_shared_desktop_merges_only_named_leaves_and_rejects_legacy_drift(self):
+        local = ('[desktop]\nselected-avatar-id = "private"\n'
+                 '[desktop.appearanceDarkChromeTheme.fonts]\nui = "old"\ncustom = "private"\n'
+                 '[features]\ncustom = false\n')
+        repo, home = self._config_case(local)
+        script = str(repo / "scripts/portable_config.py")
+        for action in ("install", "sync"):
+            subprocess.run([sys.executable, script, action, "--codex-home", str(home)], check=True)
+        config = (home / "config.toml").read_text()
+        data = tomllib.loads(config)
+        self.assertEqual(data["desktop"]["selected-avatar-id"], "private")
+        self.assertEqual(data["desktop"]["appearanceDarkChromeTheme"]["fonts"]["custom"], "private")
+        self.assertFalse(data["features"]["custom"])
+        self.assertEqual(tomllib.loads((repo / "codex/config.shared.toml").read_text()),
+                         tomllib.loads((CODEX_ROOT / "config.shared.toml").read_text()))
+        for key, value in (("sandbox_mode", '"read-only"'), ("sandbox_workspace_write", '{}')):
+            (home / "config.toml").write_text(f"{key} = {value}\n" + config)
+            result = self._verify(repo, home)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn(f"Conflicting legacy setting: config.toml:{key}", result.stderr)
 
     def test_verify_is_read_only_and_compares_only_declared_keys(self):
         local = ('model = "shared"\nmodel_reasoning_effort = false\n'
@@ -316,7 +340,7 @@ class PortableConfigTests(unittest.TestCase):
         self._run_bash_script(repo, "install.sh", home)
         first = (home / "config.toml").read_text()
         config = tomllib.loads(first)
-        self.assertEqual(config["features"], {"memories": False})
+        self.assertEqual(config["features"], {"memories": True})
         self.assertEqual(config["memories"], {
             "extract_model": "gpt-6-luna", "consolidation_model": "gpt-6.1-terra",
             "generate_memories": False, "use_memories": False, "max_rollout_age_days": 7,
@@ -345,6 +369,9 @@ class PortableConfigTests(unittest.TestCase):
             ('model = "one"\nmodel = "two"\n', None),
             ('model = [\n', None),
             ('model = "local"\n', 'model = "one"\nmodel = "two"\n'),
+            ('', '[desktop]\nselected-avatar-id = "private"\n'),
+            ('', '[desktop]\nenabled-reasoning-efforts = [1]\n'),
+            ('', '[desktop.appearanceDarkChromeTheme.fonts]\ncustom = "private"\n'),
             ('model = "local"\n', '[plugins]\nenabled = true\n'),
             ('model = "local"\n', '[agents.personal]\nmodel = "private"\n'),
             ('model = "local"\n', 'memories = "invalid"\n'),

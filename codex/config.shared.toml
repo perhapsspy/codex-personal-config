@@ -1,10 +1,65 @@
 model = "gpt-6.3-astra"
 model_reasoning_effort = "medium"
+default_permissions = ":danger-full-access"
+approval_policy = "never"
 
 [agents]
-max_concurrent_threads_per_session = 4
+max_concurrent_threads_per_session = 6
 default_subagent_model = "gpt-6.3-astra"
 default_subagent_reasoning_effort = "medium"
+
+[features]
+memories = true
+
+[desktop]
+sansFontSize = 13
+usePointerCursors = true
+reviewDelivery = "detached"
+localeOverride = "ko-KR"
+preventSleepWhileRunning = true
+keepRemoteControlAwakeWhilePluggedIn = true
+git-pull-request-merge-method = "squash"
+git-show-sidebar-pr-icons = true
+show-context-window-usage = true
+enabled-reasoning-efforts = ["low", "medium", "high", "xhigh"]
+worktree-upstream-refresh-mode = "best-effort"
+conversationDetailMode = "STEPS_PROSE"
+followUpQueueMode = "steer"
+
+[desktop.appearanceLightChromeTheme]
+accent = "#0169cc"
+contrast = 45
+ink = "#0d0d0d"
+opaqueWindows = false
+surface = "#ffffff"
+
+[desktop.appearanceLightChromeTheme.fonts]
+code = "D2Coding,JetbrainsMonoHangul, Menlo, Monaco, 'Courier New', monospace"
+ui = "D2Coding,JetbrainsMonoHangul, Menlo, Monaco, 'Courier New', monospace"
+
+[desktop.appearanceLightChromeTheme.semanticColors]
+diffAdded = "#00a240"
+diffRemoved = "#e02e2a"
+skill = "#751ed9"
+
+[desktop.open-in-target-preferences]
+global = "vscode"
+
+[desktop.appearanceDarkChromeTheme]
+accent = "#339cff"
+contrast = 60
+ink = "#ffffff"
+opaqueWindows = false
+surface = "#181818"
+
+[desktop.appearanceDarkChromeTheme.fonts]
+code = "D2Coding,JetbrainsMonoHangul, Menlo, Monaco, 'Courier New', monospace"
+ui = "D2Coding,JetbrainsMonoHangul, Menlo, Monaco, 'Courier New', monospace"
+
+[desktop.appearanceDarkChromeTheme.semanticColors]
+diffAdded = "#40c977"
+diffRemoved = "#fa423e"
+skill = "#ad7bf9"
 
 [memories]
 extract_model = "gpt-6-luna"

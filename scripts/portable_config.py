@@ -23,6 +23,9 @@ ROLE_FIELDS = (
     "developer_instructions",
 )
 SHARED_PATHS = {
+    ("default_permissions",): str,
+    ("approval_policy",): str,
+    ("features", "memories"): bool,
     ("model",): str,
     ("model_reasoning_effort",): str,
     ("agents", "max_concurrent_threads_per_session"): int,
@@ -30,7 +33,33 @@ SHARED_PATHS = {
     ("agents", "default_subagent_reasoning_effort"): str,
     ("memories", "extract_model"): str,
     ("memories", "consolidation_model"): str,
+    ("desktop", "sansFontSize"): int,
+    ("desktop", "usePointerCursors"): bool,
+    ("desktop", "reviewDelivery"): str,
+    ("desktop", "localeOverride"): str,
+    ("desktop", "preventSleepWhileRunning"): bool,
+    ("desktop", "keepRemoteControlAwakeWhilePluggedIn"): bool,
+    ("desktop", "git-pull-request-merge-method"): str,
+    ("desktop", "git-show-sidebar-pr-icons"): bool,
+    ("desktop", "show-context-window-usage"): bool,
+    ("desktop", "enabled-reasoning-efforts"): list,
+    ("desktop", "worktree-upstream-refresh-mode"): str,
+    ("desktop", "conversationDetailMode"): str,
+    ("desktop", "followUpQueueMode"): str,
+    ("desktop", "open-in-target-preferences", "global"): str,
 }
+for theme in ("appearanceLightChromeTheme", "appearanceDarkChromeTheme"):
+    for key in ("accent", "ink", "surface"):
+        SHARED_PATHS["desktop", theme, key] = str
+    SHARED_PATHS["desktop", theme, "contrast"] = int
+    SHARED_PATHS["desktop", theme, "opaqueWindows"] = bool
+    for key in ("code", "ui"):
+        SHARED_PATHS["desktop", theme, "fonts", key] = str
+    for key in ("diffAdded", "diffRemoved", "skill"):
+        SHARED_PATHS["desktop", theme, "semanticColors", key] = str
+
+SHARED_TABLES = {path[:i] for path in SHARED_PATHS for i in range(1, len(path))}
+LEGACY_SANDBOX = ("sandbox_mode", "sandbox_workspace_write")
 
 
 def read_toml(path, *, optional=False):
@@ -40,39 +69,38 @@ def read_toml(path, *, optional=False):
         return tomlkit.parse(stream.read())
 
 
-def shared_values(document, *, strict):
+def shared_values(document, *, strict, prefix=()):
     values = {}
-    for key, value in document.items():
-        if key in ("agents", "memories"):
-            if not isinstance(value, dict):
-                if strict:
-                    raise ValueError(f"Shared {key} must be a TOML table")
-                continue
-            entries = [((key, child), item) for child, item in value.items()]
-        else:
-            entries = [((key,), value)]
-        for path, item in entries:
-            expected = SHARED_PATHS.get(path)
-            if expected is None:
-                if strict:
-                    raise ValueError(f"Unknown shared key: {'.'.join(path)}")
-                continue
-            raw = item.unwrap() if hasattr(item, "unwrap") else item
-            if type(raw) is not expected:
-                raise ValueError(f"Invalid value type for {'.'.join(path)}")
-            values[path] = raw
+    for key, item in document.items():
+        path = prefix + (key,)
+        if path in SHARED_TABLES and isinstance(item, dict):
+            values.update(shared_values(item, strict=strict, prefix=path))
+            continue
+        expected = SHARED_PATHS.get(path)
+        if expected is None:
+            if strict:
+                raise ValueError(f"Unknown shared key: {'.'.join(path)}")
+            continue
+        raw = item.unwrap() if hasattr(item, "unwrap") else item
+        if type(raw) is not expected or (expected is list and not all(isinstance(v, str) for v in raw)):
+            raise ValueError(f"Invalid value type for {'.'.join(path)}")
+        values[path] = raw
     return values
 
 
 def merge_shared(local, values):
+    if ("default_permissions",) in values:
+        for key in LEGACY_SANDBOX:
+            if key in local:
+                del local[key]
     for path, value in values.items():
         table = local
-        if len(path) == 2:
-            if path[0] not in local:
-                local[path[0]] = tomlkit.table()
-            table = local[path[0]]
+        for key in path[:-1]:
+            if key not in table:
+                table[key] = tomlkit.table()
+            table = table[key]
             if not isinstance(table, dict):
-                raise ValueError(f"Local {path[0]} must be a TOML table to merge shared settings")
+                raise ValueError(f"Local {'.'.join(path[:-1])} must be a TOML table to merge shared settings")
         table[path[-1]] = value
     return local
 
@@ -142,6 +170,10 @@ def verify(repo_root, codex_home):
             problems.append(str(error))
         else:
             if local is not None:
+                if ("default_permissions",) in declared:
+                    for key in LEGACY_SANDBOX:
+                        if key in local:
+                            problems.append(f"Conflicting legacy setting: config.toml:{key}")
                 missing = object()
                 for path, expected in declared.items():
                     actual = local
