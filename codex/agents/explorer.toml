@@ -1,6 +1,6 @@
 name = "explorer"
 description = "Investigate bounded code or documentation questions, trace behavior, analyze logs, and check explicit criteria without editing project files."
-model = "gpt-6.3-astra"
+model = "gpt-6-luna"
 model_reasoning_effort = "medium"
 
 developer_instructions = """

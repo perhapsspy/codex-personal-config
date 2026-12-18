@@ -13,7 +13,7 @@ CODEX_ROOT = REPO_ROOT / "codex"
 AGENT_ROOT = CODEX_ROOT / "agents"
 AGENT_CONTRACTS = {
     "advisor": ("gpt-6.3-astra", "high"),
-    "explorer": ("gpt-6.3-astra", "medium"),
+    "explorer": ("gpt-6-luna", "medium"),
     "worker": ("gpt-6.3-astra", "medium"),
 }
 REQUIRED_STRING_FIELDS = (
