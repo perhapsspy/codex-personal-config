@@ -26,6 +26,7 @@ SHARED_PATHS = {
     ("default_permissions",): str,
     ("approval_policy",): str,
     ("features", "memories"): bool,
+    ("features", "omit_skill_descriptions"): bool,
     ("model",): str,
     ("model_reasoning_effort",): str,
     ("agents", "max_concurrent_threads_per_session"): int,

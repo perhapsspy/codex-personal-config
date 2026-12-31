@@ -90,7 +90,7 @@ class PortableConfigTests(unittest.TestCase):
             self.assertIn("D2Coding", desktop[theme]["fonts"]["code"])
         self.assertEqual(shared, {
             "default_permissions": ":danger-full-access", "approval_policy": "never",
-            "features": {"memories": True},
+            "features": {"memories": True, "omit_skill_descriptions": False},
             "model": "gpt-6.3-astra", "model_reasoning_effort": "medium",
             "agents": {"max_concurrent_threads_per_session": 6,
                        "default_subagent_model": "gpt-6.3-astra",
@@ -340,7 +340,7 @@ class PortableConfigTests(unittest.TestCase):
         self._run_bash_script(repo, "install.sh", home)
         first = (home / "config.toml").read_text()
         config = tomllib.loads(first)
-        self.assertEqual(config["features"], {"memories": True})
+        self.assertEqual(config["features"], {"memories": True, "omit_skill_descriptions": False})
         self.assertEqual(config["memories"], {
             "extract_model": "gpt-6-luna", "consolidation_model": "gpt-6.1-terra",
             "generate_memories": False, "use_memories": False, "max_rollout_age_days": 7,
